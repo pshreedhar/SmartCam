@@ -272,22 +272,29 @@ class MainActivity : ComponentActivity() {
             return if (value is Number) value.toDouble().takeIf { it.isFinite() } else null
         }
 
-        numeric("ev")?.let { value ->
-            if (!caps.optBoolean("exposureSupported")) warnings += "EV ignored: exposure compensation is not supported."
-            else {
-                val bounded = value.coerceIn(caps.optDouble("evMin"), caps.optDouble("evMax"))
-                if (bounded != value) warnings += "EV adjusted to the device-supported range."
+        val evValue = numeric("ev")
+        if (evValue != null) {
+            if (!caps.optBoolean("exposureSupported")) {
+                warnings += "EV ignored: exposure compensation is not supported."
+            } else {
+                val bounded = evValue.coerceIn(caps.optDouble("evMin"), caps.optDouble("evMax"))
+                if (bounded != evValue) warnings += "EV adjusted to the device-supported range."
                 clean.put("ev", bounded)
             }
-        } ?: if (input.has("ev")) warnings += "EV ignored: expected a number."
+        } else if (input.has("ev")) {
+            warnings += "EV ignored: expected a number."
+        }
 
-        numeric("zoom")?.let { value ->
+        val zoomValue = numeric("zoom")
+        if (zoomValue != null) {
             val min = caps.optDouble("zoomMin", 1.0)
             val max = caps.optDouble("zoomMax", 1.0)
-            val bounded = value.coerceIn(min, max)
-            if (bounded != value) warnings += "Zoom adjusted to the device-supported range."
+            val bounded = zoomValue.coerceIn(min, max)
+            if (bounded != zoomValue) warnings += "Zoom adjusted to the device-supported range."
             clean.put("zoom", bounded)
-        } ?: if (input.has("zoom")) warnings += "Zoom ignored: expected a number."
+        } else if (input.has("zoom")) {
+            warnings += "Zoom ignored: expected a number."
+        }
 
         if (input.has("flash")) {
             val flash = input.optString("flash", "").lowercase()
